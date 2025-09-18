@@ -44,18 +44,44 @@ train_dataset={
 }
 
 
-def show():
-    pass
+def show(knn:KNN):
+    x_min,x_max=-5,15
+    y_min,y_max=-5,15
+    xx,yy=np.meshgrid(
+        np.arange(x_min,x_max,0.1),
+        np.arange(y_min,y_max,0.1)
+    )
+
+    # print(f'{xx.shape=}')
+
+    grid_points = np.c_[xx.ravel(), yy.ravel()]
+    Z=[0 if knn.predict(x)=='red' else 1 for x in grid_points]
+    Z=np.array(Z).reshape(xx.shape)
+    # print(f'{Z.shape=}')
+    plt.contourf(xx,yy,Z,levels=1)
+
+    for label,features in train_dataset.items():
+        for x1,x2 in features:
+            plt.scatter(x1,x2,c=label)
+
+    plt.title('KNN Classify Visualization')
+    plt.xlabel('X1')
+    plt.ylabel('X2')
+
+    # plt.legend()
+    plt.savefig('fig/knn.png')
 
 
 def main():
-    knn=KNN(1)
+    knn=KNN(k=2)
     knn.fit(train_dataset)
-    while True:
-        x=list(map(int,input('input x1 x2: ').split()))
-        x=np.array(x)
 
-        print(f'{knn.predict(x)=}')
+    # while True:
+    #     x=list(map(int,input('input x1 x2: ').split()))
+    #     x=np.array(x)
+    #     print(f'{knn.predict(x)=}')
+
+    show(knn)
 
 
 if __name__=='__main__':
