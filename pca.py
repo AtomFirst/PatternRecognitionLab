@@ -3,12 +3,18 @@
 import os
 
 import numpy as np
+import seaborn as sns
 import matplotlib.pyplot as plt
 from skimage import io
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import Pipeline
 from sklearn.metrics import accuracy_score
+from sklearn.model_selection import GridSearchCV
+
+
+plt.rcParams['font.sans-serif'] = ['SimHei', 'Microsoft YaHei', 'DejaVu Sans']  # 用来正常显示中文标签
 
 
 def get_dataset(data_path:str = '../ORL-mini/') -> dict[str, dict[int, np.ndarray]]:
@@ -67,42 +73,12 @@ def split_train_and_test(dataset):
     return train_X, train_y, test_X, test_y
 
 
-# 带归一化的PCA
-class MyPCA:
-    def __init__(self, n_components):
-        self.n_components = n_components
-        self.scaler = StandardScaler()
-        self.pca = PCA(n_components = self.n_components)
-
-    def fit(self, X):
-        X_scaled = self.scaler.fit_transform(X)
-        self.pca.fit(X_scaled)
-
-    def transform(self, X):
-        X_scaled = self.scaler.transform(X)
-        return self.pca.transform(X_scaled)
-    
-    def inverse_transform(self, X):
-        X_reconstructed = self.pca.inverse_transform(X)
-        return self.scaler.inverse_transform(X_reconstructed)
-
-
-# 带PCA降维
-class MyKNN:
-    def __init__(self, n_components, n_neighbors):
-        self.pca = MyPCA(n_components)
-        self.knn = KNeighborsClassifier(n_neighbors)
-
-    def fit(self, X, y):
-        flattened_X = X.reshape(X.shape[0], -1)
-        self.pca.fit(flattened_X)
-        decomposed_X = self.pca.transform(flattened_X)
-        self.knn.fit(decomposed_X, y)
-
-    def predict(self, X):
-        flattened_X = X.reshape(X.shape[0], -1)
-        decomposed_X = self.pca.transform(flattened_X)
-        return self.knn.predict(decomposed_X)
+# def build_pca_knn_pipeline(n_components:int, n_neighbors:int):
+#     return Pipeline([
+#         ('scaler', StandardScaler()),
+#         ('pca', PCA(n_components)),
+#         ('knn', KNeighborsClassifier(n_neighbors))
+#     ])
 
 
 def main():
@@ -113,20 +89,83 @@ def main():
     # print(train.shape, test.shape)
 
     train_X_shape = train_X.shape
+    flattened_train_X = train_X.reshape(train_X_shape[0], -1)
+
+    test_X_shape = test_X.shape
+    flattened_test_X = test_X.reshape(test_X_shape[0], -1)
 
     # pca测试
-    # pca = MyPCA(10)
-    # pca.fit(flattened_train)
-    # decomposed_train = pca.inverse_transform(pca.transform(flattened_train)).reshape(train_shape)
-    # plt.imshow(decomposed_train[0], cmap = 'gray')
+    # pca = PCA(33)
+    # pca.fit(flattened_train_X)
+    # decomposed_train_X = pca.inverse_transform(pca.transform(flattened_train_X)).reshape(train_X_shape)
+    # plt.imshow(decomposed_train_X[0], cmap = 'gray')
     # plt.savefig('fig/decomposed_image.png')
+    # return 
 
-    knn = MyKNN(10, 1)
-    knn.fit(train_X, train_y)
-    pred_y = knn.predict(test_X)
+    # knn测试
+    # knn = build_pca_knn_pipeline(10, 1)
+    # knn.fit(flattened_train_X, train_y)
+    # pred_y = knn.predict(flattened_test_X)
+    # acc = accuracy_score(test_y, pred_y)
+    # print(acc, test_y, pred_y, sep='\n')
+    # return
+
+    # 网格搜索
+    n_neighbors, n_components = 8, 240
+    n_neighbors_grid = list(range(1, n_neighbors+1))
+    n_components_grid = list(range(1, n_components+1))
+
+    param_grid = {
+        'knn__n_neighbors': n_neighbors_grid,
+        'pca__n_components': n_components_grid,
+    }
+
+    knn_grid = GridSearchCV(
+        estimator=Pipeline([
+            ('scaler', StandardScaler()),
+            ('pca', PCA()),
+            ('knn', KNeighborsClassifier())
+        ]),
+        param_grid=param_grid,
+        cv=5,
+        scoring='accuracy',
+        n_jobs=-1,
+        verbose=1
+    )
+
+    knn_grid.fit(flattened_train_X, train_y)
+
+    print("网格搜索完成！")
+    print(f"最佳参数: {knn_grid.best_params_}")
+    print(f"最佳分数: {knn_grid.best_score_:.4f}")
+    
+    mean_test_score_grid = np.array(knn_grid.cv_results_['mean_test_score']).reshape((n_neighbors, n_components))
+
+
+    best_model = knn_grid.best_estimator_
+    pred_y = best_model.predict(flattened_test_X)
     acc = accuracy_score(test_y, pred_y)
+    print(f"最佳模型在测试集上的分数：{acc:.4f}")
 
-    print(acc, test_y, pred_y, sep='\n')
+    # 网格搜索可视化
+    # sns.heatmap(mean_test_score_grid, cmap='crest', xticklabels=n_components_grid, yticklabels=n_neighbors_grid)
+    # plt.title("mean_test_score_grid")
+    # plt.xlabel("n_components")
+    # plt.ylabel("n_neighbors")
+    # plt.savefig('fig/pca_knn_grid_search.png')
+    # return
+
+    # 预测结果可视化
+    n, m = 10, 6
+    _, axes = plt.subplots(n, m, figsize=(m*2, n*2))
+
+    for i in range(60):
+        j, k = divmod(i, m)
+        axes[j, k].imshow(test_X[i], cmap = 'gray')
+        axes[j, k].axis('off')
+        axes[j, k].set_title(f'tg:{test_y[i]}, pred:{pred_y[i]}', color='green' if test_y[i]==pred_y[i] else 'red')
+
+    plt.savefig('fig/orl-predict.png')
 
 
 if __name__ == '__main__':
