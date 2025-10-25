@@ -55,11 +55,6 @@ def random_search_visualize(results_df):
 
 
 def estimate(y_test, y_pred):
-    accuracy = accuracy_score(y_test, y_pred)
-    precision = precision_score(y_test, y_pred, average='weighted')
-    recall = recall_score(y_test, y_pred, average='weighted')
-    f1 = f1_score(y_test, y_pred, average='weighted')
-
     # 分类报告
     print("详细分类报告:")
     print(classification_report(y_test, y_pred))
