@@ -11,3 +11,5 @@ for i in "$directory"/*; do
         fi
     done
 done
+
+uv run style_transfer_assort.py style_transfer_results/ fig/style_transfer_grid --grid

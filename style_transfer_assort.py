@@ -3,16 +3,9 @@ import os
 from PIL import Image
 import numpy as np
 import math
+import argparse
 
-def create_image_grid(input_dir, output_path):
-    """
-    将目录中的25张图片排列成5x5的网格
-    
-    Args:
-        input_dir: 输入图片目录
-        output_path: 输出图片路径
-    """
-    # 获取目录中的所有图片文件
+def create_image_grid(input_dir, output_path, grid=False):
     image_extensions = ['.jpg', '.jpeg', '.png', '.bmp', '.tiff']
     image_files = []
     
@@ -25,17 +18,19 @@ def create_image_grid(input_dir, output_path):
     n = len(image_files)
     m = round(math.sqrt(n))
 
-    if m ** 2 != n:
+    if grid and m ** 2 != n:
         print(f"错误：目录中有 {n} 张图片，不是完全平方数")
         return
     
-    # 创建5x5的子图
-    siz = m * 4
-    fig, axes = plt.subplots(m, m, figsize=(siz, siz))
-    
-    # 如果axes不是二维数组，则重新reshape
-    if not hasattr(axes, 'shape') or len(axes.shape) == 1:
-        axes = axes.reshape(m, m)
+    k = 4
+    if grid:
+        nrows, ncols = m, m
+    else:
+        nrows, ncols = 1, n
+
+    figsize = (ncols * k, nrows * k)
+
+    fig, axes = plt.subplots(nrows, ncols, figsize=figsize)
     
     # 读取并显示每张图片
     for i, (ax, img_path) in enumerate(zip(axes.flat, image_files)):
@@ -66,7 +61,16 @@ def create_image_grid(input_dir, output_path):
 
 # 使用方法
 if __name__ == "__main__":
-    input_directory = "style_transfer_results"  # 替换为你的图片目录
-    output_file = "fig/style_transfer_grid.png"      # 输出文件名
+    parser = argparse.ArgumentParser()
     
-    create_image_grid(input_directory, output_file)
+    parser.add_argument('input_directory', help='图片目录')
+    parser.add_argument('output_file', help='输出文件路径')
+    parser.add_argument('--grid', action='store_true', help='网格状输出')
+
+    args = parser.parse_args()
+
+    input_directory = args.input_directory
+    output_file = args.output_file
+    grid = args.grid
+    
+    create_image_grid(input_directory, output_file, grid)

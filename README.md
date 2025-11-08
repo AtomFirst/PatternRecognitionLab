@@ -13,3 +13,8 @@
 - `fig/` 中为实验可视化结果
 - `style_transfer_data/` 中为风格迁移的源图像
 - `style_transfer_results/` 中为风格迁移的输出图像
+
+## 环境
+- 在 `WSL ubuntu22` 上完成实验，除了 `bash` 脚本其他代码应该可以在别的操作系统上运行
+- 使用了 `uv` 作为包管理器
+- 主要依赖的包有 `numpy`, `sklearn`, `matplotlib`, `torch`
