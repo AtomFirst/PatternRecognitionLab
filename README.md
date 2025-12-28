@@ -1,13 +1,11 @@
 # 模式识别实验
 
-> 162320228 黄子源
-
 ## 索引
-- Python环境的安装与熟悉 [knn.py](knn.py) [lab1.pdf](lab1.pdf)
-- 模式特征降维实验 [pca.py](pca.py) [lab2.pdf](lab2.pdf)
-- 基于FLDA的人脸识别 [flda.py](flda.py) [lab3.pdf](lab3.pdf)
-- 基于SVM的分类实验 [svm.py](svm.py) [lab4.pdf](lab4.pdf)
-- 基于卷积神经网络的特征学习实验 [style_transfer.py](style_transfer.py) [lab5.pdf](lab5.pdf)
+- Python环境的安装与熟悉 [knn.py](knn.py) [lab1.md](lab1.md)
+- 模式特征降维实验 [pca.py](pca.py) [lab2.md](lab2.md)
+- 基于FLDA的人脸识别 [flda.py](flda.py) [lab3.md](lab3.md)
+- 基于SVM的分类实验 [svm.py](svm.py) [lab4.md](lab4.md)
+- 基于卷积神经网络的特征学习实验 [style_transfer.py](style_transfer.py) [lab5.md](lab5.md)
 
 ## 目录结构
 - `fig/` 中为实验可视化结果
